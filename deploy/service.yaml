@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: log-api
+  namespace: team5
+  labels:
+    app: log-api
+    app.kubernetes.io/name: log-api
+    app.kubernetes.io/part-of: pnu-iot-term
+spec:
+  type: ClusterIP
+  selector:
+    app: log-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

@@ -1,0 +1,20 @@
+# Scraped by user workload monitoring (openshift-user-workload-monitoring).
+# Remove from kustomization.yaml if user workload monitoring is not enabled.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: log-api
+  namespace: team5
+  labels:
+    app: log-api
+    app.kubernetes.io/name: log-api
+    app.kubernetes.io/part-of: pnu-iot-term
+spec:
+  selector:
+    matchLabels:
+      app: log-api
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scheme: http

@@ -1,0 +1,13 @@
+.git
+.github
+.vscode
+.idea
+deploy
+*.md
+*.test
+*.out
+/server
+/log-api
+kubeconfig*
+*.token
+.env*

@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: log-api
+  namespace: team5
+  labels:
+    app: log-api
+    app.kubernetes.io/name: log-api
+    app.kubernetes.io/part-of: pnu-iot-term
+data:
+  TARGET_NAMESPACE: team5
+
+  # display name = pod name regex, comma separated. Order = frontend colour order.
+  # Deployments in team5: backend (data backend), frontend, log-api.
+  SERVICES: "data-api=^backend-,frontend=^frontend-,log-api=^log-api-"
+
+  # OpenShift Logging default LokiStack (logging-loki in openshift-logging).
+  # Not verifiable with team5 rights: if log-api logs "upstream request failed"
+  # with a DNS/connection error after deploy, this name is wrong.
+  LOKI_URL: "https://logging-loki-gateway-http.openshift-logging.svc:8080/api/logs/v1/application"
+
+  # Confirmed ViaQ: the console Logs page queries {kubernetes_namespace_name="team5"}.
+  LOKI_SCHEMA: viaq
+
+  PROM_URL: "https://thanos-querier.openshift-monitoring.svc:9092"
+  UPSTREAM_TIMEOUT: 15s
+
+  # none = no check (protect the Routes with ip_whitelist, or use port-forward only).
+  # jwt  = Bearer JWT with role=admin; also set JWT_SECRET from a Secret in deployment.yaml.
+  AUTH_MODE: none

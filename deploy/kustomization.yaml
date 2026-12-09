@@ -1,0 +1,13 @@
+# Same layout as PNU-IoT-Term/deployManifest apps/<name>/: copy this folder to
+# apps/log-api/ there and register an Argo CD Application for it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: team5
+resources:
+  - serviceaccount.yaml
+  - rbac.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  - route.yaml
+  - servicemonitor.yaml
