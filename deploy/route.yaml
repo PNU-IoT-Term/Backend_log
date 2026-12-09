@@ -1,0 +1,57 @@
+# Two Routes on the frontend's host. The router prefers the longest path, so
+# /api/logs and /api/metrics reach log-api while backend-api keeps /api and
+# frontend keeps /. /metrics is not exposed.
+#
+# With AUTH_MODE=none, uncomment the ip_whitelist annotation (space-separated
+# CIDRs) or delete both Routes and use `oc port-forward` instead.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: log-api-logs
+  namespace: team5
+  labels:
+    app: log-api
+    app.kubernetes.io/name: log-api
+    app.kubernetes.io/part-of: pnu-iot-term
+  annotations:
+    haproxy.router.openshift.io/timeout: 40s
+    # haproxy.router.openshift.io/ip_whitelist: "CHANGE-ME/32"
+spec:
+  host: frontend-team5.apps.rosa.inst3-rosa.8kej.p3.openshiftapps.com
+  path: /api/logs
+  to:
+    kind: Service
+    name: log-api
+    weight: 100
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: log-api-metrics
+  namespace: team5
+  labels:
+    app: log-api
+    app.kubernetes.io/name: log-api
+    app.kubernetes.io/part-of: pnu-iot-term
+  annotations:
+    haproxy.router.openshift.io/timeout: 40s
+    # haproxy.router.openshift.io/ip_whitelist: "CHANGE-ME/32"
+spec:
+  host: frontend-team5.apps.rosa.inst3-rosa.8kej.p3.openshiftapps.com
+  path: /api/metrics
+  to:
+    kind: Service
+    name: log-api
+    weight: 100
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None

@@ -1,0 +1,41 @@
+# Both bindings are namespaced RoleBindings in team5 (never ClusterRoleBindings),
+# so the log-api ServiceAccount can only read team5's logs and metrics.
+
+# Application logs through the LokiStack gateway. Bound in team5 only, so
+# queries for any other namespace are rejected by the gateway.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: log-api-logs-view
+  namespace: team5
+  labels:
+    app: log-api
+    app.kubernetes.io/name: log-api
+    app.kubernetes.io/part-of: pnu-iot-term
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-logging-application-view
+subjects:
+  - kind: ServiceAccount
+    name: log-api
+    namespace: team5
+---
+# Thanos Querier tenancy port (9092) checks "view" in the namespace= it is asked about.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: log-api-metrics-view
+  namespace: team5
+  labels:
+    app: log-api
+    app.kubernetes.io/name: log-api
+    app.kubernetes.io/part-of: pnu-iot-term
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: log-api
+    namespace: team5

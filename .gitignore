@@ -1,0 +1,15 @@
+# Build output
+/server
+/log-api
+*.exe
+*.test
+*.out
+
+# Secrets: never commit tokens or kubeconfigs
+kubeconfig*
+*.token
+.env*
+
+# Editors
+.vscode/
+.idea/
