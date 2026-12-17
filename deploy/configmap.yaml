@@ -26,5 +26,5 @@ data:
   UPSTREAM_TIMEOUT: 15s
 
   # none = no check (protect the Routes with ip_whitelist, or use port-forward only).
-  # jwt  = Bearer JWT with role=admin; also set JWT_SECRET from a Secret in deployment.yaml.
+  # jwt  = JWT with role=admin (auth_token cookie or Bearer header); also set JWT_SECRET from a Secret in deployment.yaml.
   AUTH_MODE: none
