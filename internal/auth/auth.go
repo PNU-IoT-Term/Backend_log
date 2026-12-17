@@ -15,6 +15,9 @@ import (
 // RoleAdmin is the only role allowed through in jwt mode.
 const RoleAdmin = "admin"
 
+// CookieName is the HttpOnly JWT cookie the data backend sets at login (Path=/api).
+const CookieName = "auth_token"
+
 // Errors returned by a Verifier.
 var (
 	ErrInvalidToken = errors.New("invalid token")
@@ -29,7 +32,7 @@ type Claims struct {
 	NotBef  int64  `json:"nbf"`
 }
 
-// Verifier checks a bearer token and returns its claims.
+// Verifier checks a token and returns its claims.
 // The signing scheme (shared secret or JWKS) follows whatever the data
 // backend uses when it starts issuing tokens; HS256 is the current implementation.
 type Verifier interface {
@@ -47,17 +50,29 @@ func None() Middleware {
 	return func(next http.Handler) http.Handler { return next }
 }
 
-// JWT requires "Authorization: Bearer <jwt>" with role == admin.
+// tokenFromRequest returns the JWT from "Authorization: Bearer <jwt>" or, without one, the auth cookie.
+// An explicit Bearer token wins: a bad one is rejected instead of falling back to the cookie.
+func tokenFromRequest(r *http.Request) string {
+	scheme, token, _ := strings.Cut(r.Header.Get("Authorization"), " ")
+	if strings.EqualFold(scheme, "Bearer") {
+		return strings.TrimSpace(token)
+	}
+	if c, err := r.Cookie(CookieName); err == nil {
+		return c.Value
+	}
+	return ""
+}
+
+// JWT requires a token (Bearer header or auth cookie) with role == admin.
 func JWT(v Verifier, writeErr ErrorWriter) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			h := r.Header.Get("Authorization")
-			scheme, token, ok := strings.Cut(h, " ")
-			if !ok || !strings.EqualFold(scheme, "Bearer") || strings.TrimSpace(token) == "" {
+			token := tokenFromRequest(r)
+			if token == "" {
 				writeErr(w, http.StatusUnauthorized, "로그인이 필요해요.")
 				return
 			}
-			claims, err := v.Verify(strings.TrimSpace(token))
+			claims, err := v.Verify(token)
 			if err != nil {
 				writeErr(w, http.StatusUnauthorized, "로그인 정보가 올바르지 않거나 만료됐어요. 다시 로그인해 주세요.")
 				return

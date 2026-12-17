@@ -63,6 +63,45 @@ func TestJWTMiddleware(t *testing.T) {
 	}
 }
 
+func TestJWTMiddlewareCookie(t *testing.T) {
+	now := time.Unix(1_765_200_000, 0)
+	v := auth.HS256{Secret: secret, Now: func() time.Time { return now }}
+	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	h := auth.JWT(v, writeErr)(ok)
+
+	exp := now.Add(time.Hour).Unix()
+	admin := auth.SignHS256(secret, auth.Claims{Subject: "1", Role: "admin", Expiry: exp})
+	member := auth.SignHS256(secret, auth.Claims{Subject: "2", Role: "member", Expiry: exp})
+	expired := auth.SignHS256(secret, auth.Claims{Subject: "1", Role: "admin", Expiry: now.Add(-time.Hour).Unix()})
+	tests := []struct {
+		name, cookie, header string
+		want                 int
+	}{
+		{"admin cookie", admin, "", http.StatusNoContent},
+		{"member cookie", member, "", http.StatusForbidden},
+		{"expired cookie", expired, "", http.StatusUnauthorized},
+		{"garbage cookie", "abc.def", "", http.StatusUnauthorized},
+		{"empty cookie", "", "", http.StatusUnauthorized},
+		{"bearer wins over cookie", admin, "Bearer " + member, http.StatusForbidden},
+		{"bad bearer does not fall back to cookie", admin, "Bearer abc.def", http.StatusUnauthorized},
+		{"other scheme uses cookie", admin, "Basic abc", http.StatusNoContent},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/api/logs/v1/services", nil)
+			req.AddCookie(&http.Cookie{Name: auth.CookieName, Value: tc.cookie})
+			if tc.header != "" {
+				req.Header.Set("Authorization", tc.header)
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("status = %d, want %d (%s)", rec.Code, tc.want, rec.Body.String())
+			}
+		})
+	}
+}
+
 func TestAlgNoneRejected(t *testing.T) {
 	// {"alg":"none"} with an empty signature must not pass.
 	tok := "eyJhbGciOiJub25lIn0.eyJyb2xlIjoiYWRtaW4iLCJleHAiOjk5OTk5OTk5OTl9."

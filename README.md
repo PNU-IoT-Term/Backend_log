@@ -53,7 +53,7 @@ deploy/                OpenShift 매니페스트 (kustomize)
 | `INSECURE_SKIP_VERIFY` | `false` | 로컬 port-forward 전용. 켜면 시작할 때 Warn 로그 |
 | `UPSTREAM_TIMEOUT` | `15s` | 업스트림 요청 하나의 타임아웃. API 요청 하나의 전체 예산은 이 값의 2배 |
 | `AUTH_MODE` | (필수) | `none` 또는 `jwt`. 기본값이 없어서 실수로 열리지 않습니다 |
-| `JWT_SECRET` | 없음 | `AUTH_MODE=jwt`일 때 필수 (32바이트 이상, HS256) |
+| `JWT_SECRET` | 없음 | `AUTH_MODE=jwt`일 때 필수 (32바이트 이상, HS256). 데이터 백엔드와 같은 값 |
 
 설정이 잘못되면 시작하자마자 종료합니다(fail fast). 서비스 정규식은 시작할 때 컴파일해서 검증합니다.
 
@@ -165,4 +165,5 @@ Route를 빼고 `oc port-forward`로만 접근합니다.
 - **ViaQ 봉투**: 저장된 줄의 `message`를 꺼내 `line_format`으로 바꾼 뒤 검색합니다. 검색어에 JSON이 이스케이프하는 문자(`"`, `\`)가 없으면
   봉투 단계에서 먼저 걸러서 빠르게 처리합니다.
 - **지표**: 서비스마다 따로 질의하지 않고 `label_replace`로 파드를 서비스(`logapi_service` 라벨)에 매핑해서 지표 하나당 질의 하나로 끝냅니다.
-- **인증(jwt)**: 지금은 HS256 공유 비밀 방식입니다. 데이터 백엔드가 토큰을 발급하게 되면 `auth.Verifier` 구현만 맞추면 됩니다.
+- **인증(jwt)**: 데이터 백엔드가 로그인 때 발급한 HS256 JWT를 같은 `JWT_SECRET`으로 검증하고 `role`이 `admin`인지 확인합니다.
+  토큰은 `Authorization: Bearer <jwt>` 헤더 또는 `auth_token` HttpOnly 쿠키로 받습니다. 헤더가 있으면 헤더만 검증하고 쿠키로 넘어가지 않습니다.
